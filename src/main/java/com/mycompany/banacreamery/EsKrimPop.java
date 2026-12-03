@@ -38,4 +38,11 @@ public class EsKrimPop extends ProdukEsKrim implements DapatDipesan {
     public void prosesPemesananKhusus() {
         System.out.println("   [PESAN KHUSUS] Es Krim Pop dikirim dengan dry-ice kemasan cetak khusus.");
     }
+    
+    @Override
+    public String getInfoTeks() {
+        return String.format("[Es Krim Pop] %s (%s) | Stik: %s (Dip: %s) | Harga: Rp%.2f | Stok: %d",
+                getKodeProduk(), getNamaVarian(), jenisStik, (adaLapisanCokelat ? "Ya" : "Tidak"),
+                hitungHargaJual(), getStok());
+    }
 }
