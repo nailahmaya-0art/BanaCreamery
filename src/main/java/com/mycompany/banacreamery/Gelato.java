@@ -46,4 +46,10 @@ public class Gelato extends ProdukEsKrim implements DapatDipesan, DapatDinilai {
     public void beriRating(int bintang) {
         System.out.println("   [Ulasan Pelanggan] Ulasan Gelato dicatat dengan rating " + bintang + "/5 bintang.");
     }
+    
+    @Override
+    public String getInfoTeks() {
+        return String.format("[Gelato] %s (%s) | Base: %s (Lemak: %.1f%%) | Harga: Rp%.2f | Stok: %d",
+                getKodeProduk(), getNamaVarian(), rasaBase, persentaseLemakSusu, hitungHargaJual(), getStok());
+    }
 }
