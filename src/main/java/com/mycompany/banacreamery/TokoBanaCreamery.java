@@ -133,6 +133,41 @@ public class TokoBanaCreamery {
     public ProdukEsKrim getProduk(int index) { return inventory.get(index); }
     public int getJumlahProduk() { return inventory.size(); }
 
+    public String getNamaToko() { return this.namaToko; }
+    public int getJumlahMember() { return this.dataMember.size(); }
+
+    public String getSemuaProdukTeks() {
+        if (inventory.isEmpty()) {
+            return "Belum ada produk tersimpan di BanaCreamery.";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < inventory.size(); i++) {
+            sb.append(i + 1).append(". ")
+              .append(inventory.get(i).getInfoTeks())
+              .append("\n");
+        }
+        return sb.toString();
+    }
+
+    public String cariProdukLiveTeks(String kataKunci) {
+        if (kataKunci == null || kataKunci.trim().isEmpty()) {
+            return getSemuaProdukTeks();
+        }
+        StringBuilder sb = new StringBuilder();
+        int nomor = 1;
+        for (ProdukEsKrim p : inventory) {
+            if (p.getNamaVarian().toLowerCase().contains(kataKunci.trim().toLowerCase())) {
+                sb.append(nomor++).append(". ")
+                  .append(p.getInfoTeks())
+                  .append("\n");
+            }
+        }
+        if (sb.length() == 0) {
+            return "Tidak ada varian produk yang cocok dengan kata kunci: \"" + kataKunci + "\"";
+        }
+        return sb.toString();
+    }
+
     private static void cetakHeaderTabel() {
         System.out.println("=".repeat(120));
         System.out.printf("| %-3s | %-6s | %-18s | %-11s | %-4s | %-14s | %-38s |%n", 
