@@ -44,4 +44,10 @@ public class Sundae extends ProdukEsKrim implements DapatDinilai {
     public void beriRating(int bintang) {
         System.out.println("   [Ulasan Pelanggan] Ulasan Sundae dicatat dengan rating " + bintang + "/5 bintang.");
     }
+    
+    @Override
+    public String getInfoTeks() {
+        return String.format("[Sundae] %s (%s) | Topping: %s (%d Scoop) | Harga: Rp%.2f | Stok: %d",
+                getKodeProduk(), getNamaVarian(), jenisTopping, jumlahScoop, hitungHargaJual(), getStok());
+    }
 }
