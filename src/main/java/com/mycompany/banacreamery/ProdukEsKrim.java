@@ -46,6 +46,11 @@ public abstract class ProdukEsKrim implements Serializable {
     public void caraPenyajian() {
         System.out.println("-> Cara Penyajian: Disajikan dalam wadah standar.");
     }
+    
+    public String getInfoTeks() {
+        return String.format("[%s] %s | Harga: Rp%.2f | Stok: %d",
+                kodeProduk, namaVarian, hitungHargaJual(), stok);
+    }
 
     public abstract void tampilkanInfo();
     public abstract void hitungDiskonKadaluarsa();
