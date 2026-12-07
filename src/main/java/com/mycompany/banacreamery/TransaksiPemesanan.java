@@ -2,6 +2,7 @@ package com.mycompany.banacreamery;
 
 import java.io.FileWriter;
 import java.io.IOException;
+import java.time.LocalDate;
 
 public class TransaksiPemesanan {
 
@@ -38,5 +39,36 @@ public class TransaksiPemesanan {
         } catch (IOException e) {
             System.out.println("   [!] Gagal menulis log transaksi: " + e.getMessage());
         }
+    }
+
+    public static String prosesTransaksiGUI(Member member, ProdukEsKrim produk, int porsi, LocalDate tanggal) throws Exception {
+        if (porsi <= 0) {
+            throw new IllegalArgumentException("Jumlah porsi minimal 1.");
+        }
+        if (produk.getStok() < porsi) {
+            throw new IllegalArgumentException("Stok tidak mencukupi! Sisa stok: " + produk.getStok());
+        }
+
+        produk.setStok(produk.getStok() - porsi);
+        double totalBayar = produk.hitungHargaJual() * porsi;
+
+        StringBuilder struk = new StringBuilder();
+        struk.append("Member   : ").append(member.getNamaMember()).append(" (").append(member.getIdMember()).append(")\n");
+        struk.append("Varian   : ").append(produk.getNamaVarian()).append("\n");
+        struk.append("Porsi    : ").append(porsi).append(" porsi\n");
+        struk.append("Tanggal  : ").append(tanggal).append("\n");
+        struk.append(String.format("Total    : Rp %.2f\n", totalBayar));
+        struk.append("Status   : Transaksi berhasil dicatat.");
+
+        try (FileWriter writer = new FileWriter("log_transaksi.txt", true)) {
+            String log = String.format("[%s] Member: %s [%s] | Produk: %s [%s] | Porsi: %d | Total: Rp%.2f%n",
+                    tanggal, member.getNamaMember(), member.getIdMember(),
+                    produk.getNamaVarian(), produk.getKodeProduk(),
+                    porsi, totalBayar);
+            writer.write(log);
+        } catch (IOException e) {
+            struk.append("\n[Peringatan Log] Gagal menulis log_transaksi.txt: ").append(e.getMessage());
+        }
+        return struk.toString();
     }
 }
