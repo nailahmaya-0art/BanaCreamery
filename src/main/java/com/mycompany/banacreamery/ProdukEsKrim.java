@@ -1,6 +1,7 @@
 package com.mycompany.banacreamery;
 
 import java.io.Serializable;
+import java.time.LocalDate;
 
 public abstract class ProdukEsKrim implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -9,6 +10,11 @@ public abstract class ProdukEsKrim implements Serializable {
     private String namaVarian;
     private double hargaDasar;
     private int stok;
+
+    protected String kategoriRasa = "Signature";
+    protected LocalDate tanggalProduksi = LocalDate.now();
+    protected String deskripsi = "-";
+    protected boolean tersedia = true;
 
     public static int totalProdukBerhasilDibuat = 0;
 
@@ -39,6 +45,18 @@ public abstract class ProdukEsKrim implements Serializable {
         this.stok = (stok < 0) ? 0 : stok;
     }
 
+    public String getKategoriRasa() { return (kategoriRasa == null) ? "Signature" : kategoriRasa; }
+    public void setKategoriRasa(String kategoriRasa) { this.kategoriRasa = kategoriRasa; }
+
+    public LocalDate getTanggalProduksi() { return tanggalProduksi; }
+    public void setTanggalProduksi(LocalDate tanggalProduksi) { this.tanggalProduksi = tanggalProduksi; }
+
+    public String getDeskripsi() { return (deskripsi == null || deskripsi.isBlank()) ? "-" : deskripsi; }
+    public void setDeskripsi(String deskripsi) { this.deskripsi = deskripsi; }
+
+    public boolean isTersedia() { return tersedia; }
+    public void setTersedia(boolean tersedia) { this.tersedia = tersedia; }
+
     public double hitungHargaJual() {
         return hargaDasar;
     }
@@ -50,6 +68,16 @@ public abstract class ProdukEsKrim implements Serializable {
     public String getInfoTeks() {
         return String.format("[%s] %s | Harga: Rp%.2f | Stok: %d",
                 kodeProduk, namaVarian, hitungHargaJual(), stok);
+    }
+
+    public String getDetailLengkap() {
+        String tgl = (tanggalProduksi != null) ? tanggalProduksi.toString() : "-";
+        String status = tersedia ? "Tersedia di Etalase" : "Tidak Tersedia / Cadangan";
+        return getInfoTeks()
+                + "\nKategori Rasa    : " + getKategoriRasa()
+                + "\nTanggal Produksi : " + tgl
+                + "\nStatus Etalase   : " + status
+                + "\nCatatan Varian   : " + getDeskripsi();
     }
 
     public abstract void tampilkanInfo();
