@@ -1,12 +1,16 @@
 package com.mycompany.banacreamery;
 
+import java.io.IOException;
 import java.util.InputMismatchException;
 import java.util.Scanner;
 import javafx.application.Application;
+import javafx.fxml.FXMLLoader;
 import javafx.geometry.*;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
-import javafx.scene.input.KeyCode;
+import javafx.scene.control.Alert.AlertType;
+import javafx.scene.input.*;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
 
@@ -15,13 +19,6 @@ public class BanaCreamery extends Application {
     private TokoBanaCreamery tokoUtama;
     private Stage primaryStage;
     private Scene sceneLogin;
-    private Scene sceneDashboard;
-
-    private Label lblStaffAktif;
-    private Label lblStatistik;
-    private Label lblStatusBar;
-    private TextArea taDaftarProduk;
-    private TextField tfCari;
 
     public static String centerText(String text, int width) {
         if (text.length() >= width) {
@@ -40,8 +37,8 @@ public class BanaCreamery extends Application {
         tokoUtama.muatDataDariFile();
 
         if (tokoUtama.getJumlahProduk() == 0) {
-            tokoUtama.tambahMember(new Member("MEM001", "Budi Santoso"));
-            tokoUtama.tambahMember(new Member("MEM002", "Siti Aminah"));
+            tokoUtama.tambahMember(new Member("MEM001", "Budi Santoso", "budi@email.com"));
+            tokoUtama.tambahMember(new Member("MEM002", "Siti Aminah", "siti@email.com"));
 
             try {
                 tokoUtama.tambahProduk(new Gelato("GEL01", "Pistachio Crunch", 30000, 15, 4.2, "Milk-Based"));
@@ -55,7 +52,6 @@ public class BanaCreamery extends Application {
         }
 
         sceneLogin = buatSceneLogin();
-        sceneDashboard = buatSceneDashboard();
 
         primaryStage.setTitle("BanaCreamery - Login Staff");
         primaryStage.setScene(sceneLogin);
@@ -65,8 +61,14 @@ public class BanaCreamery extends Application {
         primaryStage.centerOnScreen();
 
         primaryStage.setOnCloseRequest(event -> {
-            tokoUtama.simpanDataKeFile();
-            System.out.println("Aplikasi ditutup. Data otomatis tersimpan.");
+            event.consume();
+            boolean keluar = DialogHelper.tampilkanKonfirmasi(
+                    "Konfirmasi Keluar", "Tutup Aplikasi BanaCreamery?",
+                    "Semua data akan disimpan otomatis sebelum keluar. Lanjutkan?");
+            if (keluar) {
+                tokoUtama.simpanDataKeFile();
+                primaryStage.close();
+            }
         });
 
         primaryStage.show();
@@ -124,25 +126,21 @@ public class BanaCreamery extends Application {
             String user = tfUsername.getText().trim();
             String pass = pfPassword.getText();
 
+            if (user.isEmpty() || pass.isEmpty()) {
+                DialogHelper.tampilkanAlert(AlertType.WARNING, "Input Kosong",
+                        "Username dan Password wajib diisi!");
+                return;
+            }
+
             if (user.equalsIgnoreCase("admin") && pass.equals("1234")) {
-                lblStaffAktif.setText("Staff: " + user);
-                perbaruiTampilanProduk();
-                lblStatusBar.setText("Berhasil login sebagai " + user + ".");
-
-                primaryStage.setTitle("BanaCreamery - Dashboard Inventaris");
-                primaryStage.setScene(sceneDashboard);
-                primaryStage.setResizable(true);
-                primaryStage.setMinWidth(980);
-                primaryStage.setMinHeight(580);
-                primaryStage.centerOnScreen();
-
+                bukaDashboardFXML(user);
                 tfUsername.clear();
                 pfPassword.clear();
                 lblInfoLogin.setText("Tips: Tekan Enter untuk masuk, atau ESC untuk reset form.");
                 lblInfoLogin.setStyle("-fx-font-size: 11px; -fx-text-fill: #78716c;");
             } else {
-                lblInfoLogin.setText("Login gagal! Gunakan username 'admin' dan password '1234'.");
-                lblInfoLogin.setStyle("-fx-font-size: 11px; -fx-text-fill: #dc2626;");
+                DialogHelper.tampilkanAlert(AlertType.ERROR, "Login Gagal",
+                        "Username atau Password salah! Gunakan username 'admin' dan password '1234'.");
             }
         };
 
@@ -173,251 +171,43 @@ public class BanaCreamery extends Application {
         return scene;
     }
 
-    private Scene buatSceneDashboard() {
-        BorderPane rootDashboard = new BorderPane();
-        rootDashboard.setStyle("-fx-background-color: #fffdf5;");
+    private void bukaDashboardFXML(String namaStaff) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/mycompany/banacreamery/DashboardView.fxml"));
+            Parent rootDashboard = loader.load();
 
-        HBox navbar = new HBox(15);
-        navbar.setPadding(new Insets(12, 20, 12, 20));
-        navbar.setAlignment(Pos.CENTER_LEFT);
-        navbar.setStyle("-fx-background-color: #713f12;");
+            DashboardController controller = loader.getController();
+            controller.initData(tokoUtama, namaStaff, () -> {
+                primaryStage.setTitle("BanaCreamery - Login Staff");
+                primaryStage.setScene(sceneLogin);
+                primaryStage.setResizable(false);
+                primaryStage.setMinWidth(440);
+                primaryStage.setMinHeight(330);
+                primaryStage.setWidth(440);
+                primaryStage.setHeight(330);
+                primaryStage.centerOnScreen();
+            });
 
-        Label lblAppTitle = new Label("BANACREAMERY DASHBOARD");
-        lblAppTitle.setStyle("-fx-text-fill: #fef08a; -fx-font-size: 16px; -fx-font-weight: bold;");
+            Scene sceneDashboard = new Scene(rootDashboard, 1050, 660);
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        lblStaffAktif = new Label("Staff: -");
-        lblStaffAktif.setStyle("-fx-text-fill: #fef9c3; -fx-font-size: 13px;");
-
-        Button btnLogout = new Button("Logout");
-        btnLogout.setStyle("-fx-background-color: #ef4444; -fx-text-fill: white; -fx-font-weight: bold;");
-
-        navbar.getChildren().addAll(lblAppTitle, spacer, lblStaffAktif, btnLogout);
-        rootDashboard.setTop(navbar);
-
-        VBox sidebar = new VBox(12);
-        sidebar.setPadding(new Insets(15));
-        sidebar.setPrefWidth(220);
-        sidebar.setStyle("-fx-background-color: #fef9c3; -fx-border-color: #fde047; -fx-border-width: 0 1 0 0;");
-
-        Label lblMenu = new Label("PANEL KONTROL");
-        lblMenu.setStyle("-fx-font-weight: bold; -fx-text-fill: #854d0e;");
-
-        lblStatistik = new Label();
-        lblStatistik.setStyle("-fx-font-size: 12px; -fx-text-fill: #422006;");
-
-        Button btnSimpanFile = new Button("Simpan Data (.dat)");
-        btnSimpanFile.setMaxWidth(Double.MAX_VALUE);
-
-        Button btnRefresh = new Button("Muat Ulang Daftar");
-        btnRefresh.setMaxWidth(Double.MAX_VALUE);
-
-        Label lblHintMouse = new Label("Tip: Klik ganda area daftar produk untuk refresh cepat.");
-        lblHintMouse.setWrapText(true);
-        lblHintMouse.setStyle("-fx-font-size: 11px; -fx-text-fill: #78716c;");
-
-        sidebar.getChildren().addAll(lblMenu, lblStatistik, btnSimpanFile, btnRefresh, lblHintMouse);
-        rootDashboard.setLeft(sidebar);
-
-        VBox kontenUtama = new VBox(12);
-        kontenUtama.setPadding(new Insets(15));
-
-        Label lblFormHeader = new Label("Tambah Produk Es Krim Baru");
-        lblFormHeader.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #854d0e;");
-
-        GridPane gridProduk = new GridPane();
-        gridProduk.setHgap(10);
-        gridProduk.setVgap(8);
-
-        ComboBox<String> cbJenis = new ComboBox<>();
-        cbJenis.getItems().addAll("Gelato", "Es Krim Pop", "Sundae");
-        cbJenis.setValue("Gelato");
-        cbJenis.setPrefWidth(230);
-
-        TextField tfKode = new TextField();
-        tfKode.setPromptText("Contoh: GEL03");
-        tfKode.setPrefWidth(230);
-
-        TextField tfNama = new TextField();
-        tfNama.setPromptText("Contoh: Salted Caramel");
-        tfNama.setPrefWidth(230);
-
-        TextField tfHarga = new TextField();
-        tfHarga.setPromptText("Contoh: 28000");
-
-        TextField tfStok = new TextField();
-        tfStok.setPromptText("Contoh: 15");
-
-        Label lblKhusus1 = new Label("Persentase Lemak (%):");
-        TextField tfKhusus1 = new TextField();
-        tfKhusus1.setPromptText("Contoh: 4.5");
-
-        Label lblKhusus2 = new Label("Base Rasa:");
-        TextField tfKhusus2 = new TextField();
-        tfKhusus2.setPromptText("Contoh: Milk-Based");
-
-        Button btnTambah = new Button("Tambah Produk");
-        btnTambah.setStyle("-fx-background-color: #16a34a; -fx-text-fill: white; -fx-font-weight: bold;");
-
-        gridProduk.add(new Label("Jenis Produk:"), 0, 0);
-        gridProduk.add(cbJenis, 1, 0);
-        gridProduk.add(new Label("Kode Produk:"), 0, 1);
-        gridProduk.add(tfKode, 1, 1);
-        gridProduk.add(new Label("Nama Varian:"), 0, 2);
-        gridProduk.add(tfNama, 1, 2);
-        gridProduk.add(new Label("Harga Dasar (Rp):"), 0, 3);
-        gridProduk.add(tfHarga, 1, 3);
-        gridProduk.add(new Label("Jumlah Stok:"), 2, 0);
-        gridProduk.add(tfStok, 3, 0);
-        gridProduk.add(lblKhusus1, 2, 1);
-        gridProduk.add(tfKhusus1, 3, 1);
-        gridProduk.add(lblKhusus2, 2, 2);
-        gridProduk.add(tfKhusus2, 3, 2);
-        gridProduk.add(btnTambah, 3, 3);
-
-        HBox barCari = new HBox(10);
-        barCari.setAlignment(Pos.CENTER_LEFT);
-        tfCari = new TextField();
-        tfCari.setPromptText("Ketik nama varian untuk Live Search...");
-        HBox.setHgrow(tfCari, Priority.ALWAYS);
-        barCari.getChildren().addAll(new Label("Cari Varian:"), tfCari);
-
-        taDaftarProduk = new TextArea();
-        taDaftarProduk.setEditable(false);
-        taDaftarProduk.setWrapText(true);
-        taDaftarProduk.setPrefRowCount(8);
-        taDaftarProduk.setStyle("-fx-font-family: 'Monospaced'; -fx-font-size: 12px; -fx-control-inner-background: #fffef9;");
-        VBox.setVgrow(taDaftarProduk, Priority.ALWAYS);
-
-        kontenUtama.getChildren().addAll(lblFormHeader, gridProduk, barCari, taDaftarProduk);
-        rootDashboard.setCenter(kontenUtama);
-
-        HBox statusBar = new HBox();
-        statusBar.setPadding(new Insets(8, 15, 8, 15));
-        statusBar.setStyle("-fx-background-color: #f5f5f4; -fx-border-color: #d6d3d1; -fx-border-width: 1 0 0 0;");
-        lblStatusBar = new Label("Siap digunakan.");
-        lblStatusBar.setStyle("-fx-font-size: 12px; -fx-text-fill: #44403c;");
-        statusBar.getChildren().add(lblStatusBar);
-        rootDashboard.setBottom(statusBar);
-
-        cbJenis.setOnAction(event -> {
-            String jenis = cbJenis.getValue();
-            if ("Gelato".equals(jenis)) {
-                lblKhusus1.setText("Persentase Lemak (%):");
-                tfKhusus1.setPromptText("Contoh: 4.5");
-                lblKhusus2.setText("Base Rasa:");
-                tfKhusus2.setPromptText("Contoh: Milk-Based");
-            } else if ("Es Krim Pop".equals(jenis)) {
-                lblKhusus1.setText("Jenis Stik:");
-                tfKhusus1.setPromptText("Contoh: Kayu Pinus");
-                lblKhusus2.setText("Coating Cokelat:");
-                tfKhusus2.setPromptText("true / false");
-            } else {
-                lblKhusus1.setText("Jenis Topping:");
-                tfKhusus1.setPromptText("Contoh: Choco Chips");
-                lblKhusus2.setText("Jumlah Scoop:");
-                tfKhusus2.setPromptText("Contoh: 2");
-            }
-        });
-
-        btnTambah.setOnAction(event -> {
-            try {
-                String jenis = cbJenis.getValue();
-                String kode = tfKode.getText().trim();
-                String nama = tfNama.getText().trim();
-                double harga = Double.parseDouble(tfHarga.getText().trim());
-                int stok = Integer.parseInt(tfStok.getText().trim());
-
-                if (kode.isEmpty() || nama.isEmpty() || tfKhusus1.getText().trim().isEmpty() || tfKhusus2.getText().trim().isEmpty()) {
-                    lblStatusBar.setText("Gagal: Semua kolom wajib diisi!");
-                    return;
+            sceneDashboard.setOnKeyPressed(event -> {
+                if (event.isControlDown() && event.getCode() == KeyCode.S) {
+                    controller.handleSimpanData();
                 }
+            });
 
-                if ("Gelato".equals(jenis)) {
-                    double lemak = Double.parseDouble(tfKhusus1.getText().trim());
-                    String base = tfKhusus2.getText().trim();
-                    tokoUtama.tambahProduk(new Gelato(kode, nama, harga, stok, lemak, base));
-                } else if ("Es Krim Pop".equals(jenis)) {
-                    String stik = tfKhusus1.getText().trim();
-                    boolean coating = Boolean.parseBoolean(tfKhusus2.getText().trim());
-                    tokoUtama.tambahProduk(new EsKrimPop(kode, nama, harga, stok, stik, coating));
-                } else {
-                    String topping = tfKhusus1.getText().trim();
-                    int scoop = Integer.parseInt(tfKhusus2.getText().trim());
-                    tokoUtama.tambahProduk(new Sundae(kode, nama, harga, stok, topping, scoop));
-                }
-
-                tfKode.clear();
-                tfNama.clear();
-                tfHarga.clear();
-                tfStok.clear();
-                tfKhusus1.clear();
-                tfKhusus2.clear();
-                perbaruiTampilanProduk();
-                lblStatusBar.setText("Sukses: Varian \"" + nama + "\" berhasil ditambahkan.");
-            } catch (NumberFormatException e) {
-                lblStatusBar.setText("Error: Harga, stok, lemak, atau jumlah scoop harus berupa angka!");
-            } catch (Exception e) {
-                lblStatusBar.setText("Error: " + e.getMessage());
-            }
-        });
-
-        btnSimpanFile.setOnAction(event -> {
-            tokoUtama.simpanDataKeFile();
-            lblStatusBar.setText("Data inventaris & member berhasil disimpan ke data_banacreamery.dat.");
-        });
-
-        btnRefresh.setOnAction(event -> {
-            tfCari.clear();
-            perbaruiTampilanProduk();
-            lblStatusBar.setText("Daftar produk berhasil dimuat ulang.");
-        });
-
-        btnLogout.setOnAction(event -> {
-            tokoUtama.simpanDataKeFile();
-            primaryStage.setTitle("BanaCreamery - Login Staff");
-            primaryStage.setScene(sceneLogin);
-            primaryStage.setResizable(false);
-            primaryStage.setMinWidth(440);
-            primaryStage.setMinHeight(330);
-            primaryStage.setWidth(440);
-            primaryStage.setHeight(330);
+            primaryStage.setTitle("BanaCreamery - Dashboard Inventaris (FXML)");
+            primaryStage.setScene(sceneDashboard);
+            primaryStage.setResizable(true);
+            primaryStage.setMinWidth(980);
+            primaryStage.setMinHeight(620);
             primaryStage.centerOnScreen();
-        });
 
-        tfCari.setOnKeyReleased(event -> {
-            String kataKunci = tfCari.getText();
-            taDaftarProduk.setText(tokoUtama.cariProdukLiveTeks(kataKunci));
-            lblStatusBar.setText("Filter pencarian aktif: \"" + kataKunci + "\"");
-        });
-
-        btnTambah.setOnMouseEntered(event -> {
-            btnTambah.setStyle("-fx-background-color: #15803d; -fx-text-fill: white; -fx-font-weight: bold;");
-            lblStatusBar.setText("Klik untuk menambahkan produk es krim baru ke inventaris.");
-        });
-        btnTambah.setOnMouseExited(event ->
-                btnTambah.setStyle("-fx-background-color: #16a34a; -fx-text-fill: white; -fx-font-weight: bold;"));
-
-        taDaftarProduk.setOnMouseClicked(event -> {
-            if (event.getClickCount() == 2) {
-                tfCari.clear();
-                perbaruiTampilanProduk();
-                lblStatusBar.setText("Double-click terdeteksi: Daftar produk disegarkan.");
-            }
-        });
-
-        return new Scene(rootDashboard, 1050, 580);
-    }
-
-    private void perbaruiTampilanProduk() {
-        taDaftarProduk.setText(tokoUtama.getSemuaProdukTeks());
-        lblStatistik.setText(
-                "Toko: " + tokoUtama.getNamaToko() + "\n"
-                + "Total Produk : " + tokoUtama.getJumlahProduk() + "\n"
-                + "Total Member : " + tokoUtama.getJumlahMember()
-        );
+        } catch (IOException | NullPointerException e) {
+            DialogHelper.tampilkanAlert(AlertType.ERROR, "Gagal Memuat Tampilan",
+                    "File DashboardView.fxml tidak ditemukan atau rusak: " + e.getMessage());
+            e.printStackTrace();
+        }
     }
 
     public static void jalankanCLI() {
