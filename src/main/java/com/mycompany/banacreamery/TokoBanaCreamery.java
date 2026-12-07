@@ -174,4 +174,62 @@ public class TokoBanaCreamery {
                 "No", "Kode", "Nama Varian", "Harga Jual", "Stok", "Kategori", "Spesifikasi Tambahan");
         System.out.println("=".repeat(120));
     }
+
+    public void setNamaToko(String namaToko) {
+        this.namaToko = namaToko;
+    }
+
+    public boolean isKodeProdukTerdaftar(String kode) {
+        for (ProdukEsKrim p : inventory) {
+            if (p.getKodeProduk().equalsIgnoreCase(kode.trim())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean isIdMemberTerdaftar(String id) {
+        return dataMember.containsKey(id.trim().toUpperCase());
+    }
+
+    public ArrayList<ProdukEsKrim> getDaftarProduk() {
+        return this.inventory;
+    }
+
+    public ArrayList<Member> getDaftarMember() {
+        return new ArrayList<>(this.dataMember.values());
+    }
+
+    public void hapusProduk(int index) {
+        if (index < 0 || index >= inventory.size()) {
+            throw new IndexOutOfBoundsException("Indeks produk tidak valid.");
+        }
+        inventory.remove(index);
+        ProdukEsKrim.totalProdukBerhasilDibuat = inventory.size();
+    }
+
+    public ProdukEsKrim cariProdukObjek(String nama) throws ProdukTidakDitemukanException {
+        for (ProdukEsKrim p : inventory) {
+            if (p.getNamaVarian().equalsIgnoreCase(nama.trim())) {
+                return p;
+            }
+        }
+        throw new ProdukTidakDitemukanException("Varian '" + nama + "' tidak ditemukan di inventaris.");
+    }
+
+    public String bacaLogTransaksiTeks() {
+        File fileLog = new File("log_transaksi.txt");
+        if (!fileLog.exists()) {
+            return "Belum ada catatan transaksi pada log_transaksi.txt.";
+        }
+        StringBuilder sb = new StringBuilder();
+        try (Scanner mesinBaca = new Scanner(fileLog)) {
+            while (mesinBaca.hasNextLine()) {
+                sb.append(mesinBaca.nextLine()).append("\n");
+            }
+        } catch (FileNotFoundException e) {
+            return "Gagal membaca file log: " + e.getMessage();
+        }
+        return sb.toString();
+    }
 }
